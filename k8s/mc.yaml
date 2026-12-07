@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mc
+  namespace: minecraft
+spec:
+  serviceName: mc
+  replicas: 1
+  selector:
+    matchLabels: { app: mc }
+  template:
+    metadata:
+      labels: { app: mc }
+    spec:
+      containers:
+      - name: mc
+        image: itzg/minecraft-server
+        env:
+        - { name: EULA, value: "TRUE" }
+        - { name: MEMORY, value: "2G" }
+        ports:
+        - containerPort: 25565
+        resources:
+          requests: { memory: "2Gi", cpu: "500m" }
+          limits:   { memory: "3Gi" }
+        volumeMounts:
+        - { name: data, mountPath: /data }
+  volumeClaimTemplates:
+  - metadata: { name: data }
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      resources: { requests: { storage: 5Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: minecraft
+  namespace: minecraft
+spec:
+  type: LoadBalancer
+  selector: { app: mc }
+  ports:
+  - port: 25565
+    targetPort: 25565
